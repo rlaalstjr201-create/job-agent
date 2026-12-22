@@ -1,0 +1,14 @@
+{
+  "name": "job-agent",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "이력서에 맞는 공고를 여러 채용 사이트에서 찾아 주는 개인용 도구",
+  "license": "MIT",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "test": "node --test"
+  }
+}
