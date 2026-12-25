@@ -6,5 +6,5 @@
 - 공개 저장소다. 프로필과 모은 공고는 저장소 밖 `~/job-agent-data`에 있다. 시험에는 지어낸 회사와 문장을 쓴다.
 - 모든 HTTP 요청은 `src/http.mjs`를 거친다. 간격, robots.txt, 거절 시 중단이 거기 있다.
 - 라벨(`src/labels.mjs`)은 공고의 사실만, 사람과의 비교는 `src/match.mjs`에서만 한다.
-- 틀린 라벨을 고칠 때는 그 사례를 시험에 먼저 넣는다. 확인은 `node --test`, 모아 둔 공고에 다시 붙이기는 `node skills/job-agent/job-agent.mjs label`.
+- 틀린 라벨을 고칠 때는 그 사례를 시험에 먼저 넣는다. 확인은 `node --test`, 라벨은 공고를 열 때마다 새로 붙으므로 따로 다시 붙일 필요가 없다.
 - 사이트별 상태는 [docs/SITES.md](docs/SITES.md).

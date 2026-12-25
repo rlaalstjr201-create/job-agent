@@ -29,7 +29,7 @@ export function sections(body) {
   });
 }
 
-const DENIED = /없어도|없으셔도|못\s*해도|못하셔도|몰라도|무관|불필요|필수\s*(가|는)?\s*아(님|니|닙)|상관\s*없|필요\s*없/;
+const DENIED = /없어도|없으셔도|못\s*해도|못하셔도|몰라도|무관|불필요|필수\s*(가|는)?\s*아(님|니|닙)|상관\s*없|필요\s*없|처음이어도/;
 
 // 여러 직무를 한 공고에 모아 뽑으면, 한 직무의 조건을 전체 조건으로 읽으면 안 된다.
 const isMulti = (p, lines) => /각\s*(분야|부문|직무)|부문별|분야별|대규모|수시\s*채용|공개\s*채용|신입\s*및\s*경력\s*(사원)?\s*(채용|모집)/.test(p.title) || lines.filter(l => l.head && l.section === 'required').length >= 2;
@@ -72,7 +72,7 @@ function career(p, lines, multi) {
 
 const TYPES = [
   ['정규직', /정규직|full[_ -]?time/i], ['계약직', /계약직|contract|기간제|temporary/i], ['인턴', /인턴|intern(?!al|ation)/i],
-  ['프리랜서·위촉', /프리랜서|위촉|freelance/i], ['파견', /파견/], ['아르바이트', /아르바이트|알바|part[_ -]?time/i],
+  ['프리랜서·위촉', /프리랜서|위촉|freelance/i], ['파견', /파견/], ['아르바이트', /아르바이트|알바|파트\s*타(임|이머)|(?<![가-힣])파트(?=\s*[·,/]|\s*$)|part[_ -]?time/i],
 ];
 const typesIn = t => { const s = String(t || '').replace(/비정규직/g, '계약직').replace(/정규직\s*(으로\s*)?(채용\s*)?(전환|연계)|정규직\s*채용\s*(가능|기회)/g, ''); return TYPES.filter(([, re]) => re.test(s)).map(([n]) => n); };
 
@@ -121,17 +121,25 @@ function pay(p, lines) {
 
 const ROLES = [
   ['PM·PO·기획', /\bP[MO]\b|프로덕트\s*(매니저|오너)|product\s*(manager|owner)|서비스\s*기획|기획자|프로젝트\s*매니저/i],
-  ['AI 빌더', /AI[- ]?native|AX\b|AI\s*(빌더|builder|에이전트|활용|전환|컨설턴트|솔루션)|노코드|자동화\s*(매니저|담당)/i],
-  ['개발·데이터', /개발자|엔지니어|engineer|developer|프론트엔드|백엔드|데이터|(iOS|안드로이드|flutter|웹|앱|서버|소프트웨어)\s*개발|\bML\b|\bQA\b/i],
+  ['AI 빌더', /AI[- ]?native|AX\b|\bAI\b.{0,20}(빌더|builder)|AI\s*(빌더|builder|에이전트|활용|전환|컨설턴트|솔루션)|노코드|자동화\s*(매니저|담당)/i],
+  ['개발·데이터', /개발자|엔지니어|engineer|developer|프론트엔드|백엔드|데이터(?!\s*센터)|(iOS|안드로이드|flutter|웹|앱|서버|소프트웨어)\s*개발|\bML\b|\bQA\b/i],
   ['영업·사업개발', /영업|세일즈|sales|사업\s*개발|\bB[DS]\b|\bSDR\b|\bBDR\b|어카운트|account\s*(manager|executive)|파트너십|제휴/i],
   ['고객 성공·CS', /\bCSM?\b|\bCX\b|고객\s*(성공|경험|지원|상담)|customer\s*success|온보딩/i],
   ['마케팅', /마케[터팅]|marketing|marketer|그로스|growth|퍼포먼스|브랜드|\bCRM\b/i],
-  ['콘텐츠·엔터', /콘텐츠|컨텐츠|에디터|\bPD\b|\bA&R\b|매니지먼트|공연|팬덤|영상/i],
+  ['콘텐츠·엔터', /콘텐츠|컨텐츠|에디터|\bPD\b|\bA&R\b|매니지먼트|공연|팬덤|영상|음원|음반|엔터테인먼트/i],
   ['디자인', /디자이너|디자인|designer/i],
   ['운영·지원', /운영|operation|총무|인사|\bHR\b|리크루[터팅]|채용\s*(담당|매니저)|회계|재무|경영\s*지원|\bMD\b/i],
 ];
 export const ROLE_NAMES = ROLES.map(([n]) => n);
 export const roleOf = title => ROLES.filter(([, re]) => re.test(title)).map(([n]) => n);
+
+// 코드를 직접 짜거나 읽어야 하는 일. "AI 도구로 만들어 본 경험"이나 "개발자와 협업"은 여기에 넣지 않는다.
+const NOT_CODE = /바코드|노\s*코드|비개발자?|(\S+\s+)?개발(자|팀|직군)?(들)?\s*(와|과|및).{0,12}(협업|소통|논의)|코드\s*(를\s*)?(작성\s*)?없이|코딩\s*(경험|지식)?\s*(이|을|은|가)?\s*(없|몰|못)[가-힣]*/g;
+const CODE_RE = /(?<![가-힣])(소스\s*)?코드(를|의|\s)?\s*.{0,8}(읽|수정|작성|리뷰|이해)|코딩\s*(가능|능력|역량|테스트|경험)|프로그래밍|개발\s*언어|^[^가-힣a-z]*개발\s*(경력|경험)|(백엔드|프론트엔드|서버|풀스택|소프트웨어|SW|웹|앱|시스템|프로그램)\s*개발\s*(경험|경력|역량|능력)|\b(python|sql|java|javascript|typescript|kotlin|react|node\.?js|spring)\b|파이썬|(?<![a-z])c(\+\+|#)(?![a-z])/i;
+const CODE = { test: t => CODE_RE.test(t.replace(NOT_CODE, ' ')) || /\bSwift(UI)?\b/.test(t) };
+const NOT_CODER = /비개발자?|개발자\s*(채용|교육|커뮤니티|생태계|관계)\s*(담당|매니저|영업|운영|기획|마케)\S*|(상품|제품|식품|화장품|메뉴|신약|제형|교재|콘텐츠|과정|교육|사업|시장|부동산)\s*개발자/g;
+const CODER_RE = /개발자|프로그래머|\b(software|product|ai|ml|data|back-?end|front-?end|full[- ]?stack|web|devops|platform|ios|android|cloud|security|machine learning)\b.{0,20}\b(engineer|developer)|(소프트웨어|데이터|백엔드|프론트엔드|서버|풀스택|AI|ML|에이전트|머신러닝|딥러닝|devops|데브옵스|클라우드|임베디드|펌웨어|iOS|안드로이드|android)\s*(개발\s*)?엔지니어|(S\/?W|소프트웨어|백엔드|프론트엔드|서버|풀스택|웹|앱|iOS|안드로이드|android|임베디드|펌웨어)\s*개발/i;
+const CODER = { test: t => CODER_RE.test(t.replace(NOT_CODER, ' ')) };
 
 export function label(p) {
   const lines = sections(p.body);
@@ -145,6 +153,7 @@ export function label(p) {
     pay: pay(p, lines),
     role: roles.length ? { ...L(roles[0], p.title), all: roles } : UNKNOWN,
     english: need(lines, /영어|토익|TOEIC|OPIC|오픽|토스\s*(스피킹|레벨|level|\d)|TOEFL|english/i, read, multi),
+    coding: CODER.test(p.title) ? L('필수', p.title) : need(lines, CODE, read, multi),
     driving: need(lines, /운전\s*(면허|가능)|자차|자가\s*차량/, read, multi),
     license: need(lines, /기사\s*자격|자격증\s*(소지|보유|필수)|(?<!운전\s*)면허\s*(소지|보유)/, read, multi),
     video: need(lines, /프리미어|에프터|애프터\s*이펙트|영상\s*(편집|촬영)/, read, multi),

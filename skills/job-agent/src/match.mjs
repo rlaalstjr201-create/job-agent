@@ -1,9 +1,10 @@
 // 라벨과 프로필을 견준다. 공고에 적힌 사실로 확실히 안 되는 것만 뺀다.
 // 모르는 것은 빼지 않고 '확인'으로 남긴다. 마지막 판단은 에이전트가 원문과 이력서를 읽고 한다.
 import { ROLE_NAMES } from './labels.mjs';
+import { tell } from './applied.mjs';
 
 const FIELDS = {
-  years: 'number', roles: 'list', queries: 'list', keywords: 'list', english: 'boolean', driving: 'boolean', video: 'boolean', licenses: 'list',
+  years: 'number', roles: 'list', queries: 'list', keywords: 'list', english: 'boolean', driving: 'boolean', coding: 'boolean', video: 'boolean', licenses: 'list',
   minPay: 'number', locations: 'list', employment: 'list', minEmployees: 'number', excludeCompanies: 'list', excludeWords: 'list',
 };
 const kind = v => Array.isArray(v) && v.every(x => typeof x === 'string') ? 'list' : typeof v;
@@ -34,7 +35,7 @@ export function inPlace(loc, wants) {
   return onlySido && w.some(x => !SIDO.includes(x)) ? 'ask' : 'no';
 }
 
-export function judge(row, p) {
+export function judge(row, p, past = { others: [] }) {
   const l = row.labels, no = [], ask = [], good = [];
   let score = 0;
 
@@ -45,7 +46,7 @@ export function judge(row, p) {
     else if (value === '경력') { if (p.years < 1) no.push(`경력직: ${why}`); else if (min === undefined) ask.push(`필요한 경력 연수를 모름: ${why}`); }
     else ask.push(`경력 조건 ${value}${why ? `: ${why}` : ''}`);
   }
-  for (const [k, name] of [['english', '영어'], ['driving', '운전'], ['video', '영상 편집']]) {
+  for (const [k, name] of [['english', '영어'], ['driving', '운전'], ['coding', '코딩'], ['video', '영상 편집']]) {
     if (p[k] === true) continue;
     if (l[k].value === '필수') (p[k] === false ? no : ask).push(`${name} 필수: ${l[k].why}`);
     if (p[k] === false && l[k].value === '언급') ask.push(`${name} 언급: ${l[k].why}`);
@@ -76,6 +77,8 @@ export function judge(row, p) {
     if (!row.employees) ask.push('회사 규모 표시 없음');
     else if (row.employees < p.minEmployees) no.push(`직원 ${row.employees}명`);
   }
+  if (past.exact) no.push(`이미 지원한 공고: ${tell(past.exact)}`);
+  if (past.others.length) ask.push(`전에 지원한 회사: ${past.others.map(tell).join(' / ')}`);
   if (has(row.company, p.excludeCompanies).length) no.push('제외한 회사');
   const banned = has(row.title, p.excludeWords);
   if (banned.length) no.push(`제외한 말: ${banned.join(', ')}`);

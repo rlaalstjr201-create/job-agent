@@ -84,7 +84,7 @@ dl{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:8px 16px;fon
 {
 const D=${data};
 const MADE='${today()}';
-const $=i=>document.getElementById(i),N={career:'경력',employment:'고용 형태',pay:'급여',role:'직무',location:'지역',size:'회사 규모',english:'영어',driving:'운전',license:'자격증',video:'영상 편집',read:'본문'};
+const $=i=>document.getElementById(i),N={career:'경력',employment:'고용 형태',pay:'급여',role:'직무',location:'지역',size:'회사 규모',english:'영어',driving:'운전',coding:'코딩',license:'자격증',video:'영상 편집',read:'본문'};
 const el=(t,c,...x)=>{const e=document.createElement(t);if(c)e.className=c;e.append(...x.filter(v=>v||v===0));return e};
 const btn=(c,f,...x)=>{const b=el('button',c,...x);b.type='button';b.onclick=f;return b};
 const roles=r=>r.l.role[2]||['분류 안 됨'];
@@ -106,7 +106,7 @@ function badges(r){
   const c=r.l.career[0],e=r.l.employment[0];
   add(c==='확인 필요'?'경력 조건 확인':c==='경력'?'경력직':c,c==='신입 가능'?' key':c==='확인 필요'?' ask':'');
   add(e==='확인 필요'?'고용 형태 확인':e,e==='확인 필요'?' ask':'');add(pay(r));for(const x of r.l.role[2]||[])add(x);
-  for(const k of ['english','driving','license','video'])if(r.l[k][0]==='필수')add(N[k]+' 필수',' ask');
+  for(const k of ['english','driving','coding','license','video'])if(r.l[k][0]==='필수')add(N[k]+' 필수',' ask');
   if(r.l.read[0]!=='본문 읽음')add('원문 직접 확인',' ask');return g}
 function open(r){
   $('dC').replaceChildren(r.c,' · ',due(r));$('dT').textContent=r.t;const b=$('dB');

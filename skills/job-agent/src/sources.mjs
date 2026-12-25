@@ -87,6 +87,7 @@ const groupby = {
 };
 
 const catchjob = {
+  unsure: true, // 지워진 번호와 점검 화면을 가를 수 없다
   slow: true, max: 6, // 7건 만에 429를 받은 적이 있다
   // 목록이 추천 몇 건만 실어 줘서, 거기서 본 가장 새 번호부터 거꾸로 내려간다.
   async *list() {
@@ -158,7 +159,15 @@ const saramin = {
   async detail(s) {
     return { ...s, body: strip(await getText(`https://www.saramin.co.kr/zf_user/jobs/relay/view-detail?rec_idx=${s.id}&rec_seq=0`)) };
   },
+  // 본문 주소는 마감 뒤에도 열린다. 마감일은 공고 화면의 요약에서 다시 읽는다.
+  async recheck(s) { return { deadline: saraminDeadline(await getText(s.url)) }; },
 };
+
+export function saraminDeadline(html) {
+  const m = html.match(/<meta[^>]*name="description"[^>]*content="[^"]*마감일:\s*([^,"]*)/);
+  if (!m) throw new Error('사람인 마감일을 못 읽음');
+  return /^\d{4}-/.test(m[1]) ? m[1].trim() : null;
+}
 
 // "~ 01/21(목)" → 올해 또는 내년 날짜
 export function mdToDate(t, today = new Date()) {
@@ -177,21 +186,22 @@ const jobkorea = {
       if (!cards.length) break;
       for (const c of cards) {
         const id = (c.match(/GI_Read\/(\d+)/) || [])[1];
-        if (id) yield { id, url: `https://www.jobkorea.co.kr/Recruit/GI_Read/${id}`, career: (strip(c).match(/^(경력|신입)[^•\n]*/m) || [])[0]?.trim(), place: strip((c.match(/data-sentry-component="GrayChip"[\s\S]*?<\/span><\/div><span[^>]*>([^<]*)/) || [])[1]) };
+        if (id) yield { id, url: `https://www.jobkorea.co.kr/Recruit/GI_Read/${id}`, careerText: (strip(c).match(/^(경력|신입)[^•\n]*/m) || [])[0]?.trim(), location: strip((c.match(/data-sentry-component="GrayChip"[\s\S]*?<\/span><\/div><span[^>]*>([^<]*)/) || [])[1]) };
       }
     }
   },
   async detail(s) {
     const html = await getText(s.url);
     const j = jobPosting(html);
-    if (!j) return null;
+    // 점검 화면을 마감으로 읽지 않는다. 닫힌 공고에는 이 문구가 있다.
+    if (!j) { if (/마감되었습니다/.test(html)) return null; throw new Error('잡코리아 공고를 못 읽음'); }
     let body = strip(decode((html.match(/srcDoc="([^"]*)"/i) || [])[1]));
     const link = !body && descriptionUrl(html);
     if (link) body = strip(await getText(link));
     return {
       title: decode(j.title), company: decode(j.hiringOrganization?.name), deadline: day(j.validThrough),
-      careerText: s.career || j.experienceRequirements, employmentText: emp(j.employmentType),
-      location: s.place || j.jobLocation?.address?.streetAddress, body,
+      careerText: s.careerText || j.experienceRequirements, employmentText: emp(j.employmentType),
+      location: s.location || j.jobLocation?.address?.streetAddress, body,
     };
   },
 };

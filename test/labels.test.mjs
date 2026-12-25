@@ -125,3 +125,29 @@ test('월급은 연봉으로 바꾼다', () => {
   assert.deepEqual(amounts('복지: 월 100만원 지원'), []);
   assert.equal(v({ body: '월 매출 500만원 달성' }, 'pay'), '모름');
 });
+
+// 2026-12-26 모아 둔 공고 24건을 원문과 대조해 찾은 오류들
+test('사람이 대조해 찾은 라벨 오류', () => {
+  assert.ok(roleOf('AI Global Product Builder').includes('AI 빌더'));
+  assert.deepEqual(roleOf('클라우드·데이터센터 영업(신입/경력)'), ['영업·사업개발']);
+  assert.ok(roleOf('데이터 분석가').includes('개발·데이터'));
+  assert.ok(roleOf('[엔터테인먼트] 글로벌 음원음반 사업관리').includes('콘텐츠·엔터'));
+  assert.equal(v({ employmentText: '파트·계약직' }, 'employment'), '계약직·아르바이트');
+  assert.equal(v({ employmentText: '정규직', body: '• 각 파트, 팀과 협업' }, 'employment'), '정규직');
+});
+
+test('코딩: 직접 짜거나 읽어야 하는 공고만 필수로 본다', () => {
+  const c = (title, line) => v({ title, body: '자격요건\n• ' + line + '\n' + '소개 문장입니다. '.repeat(40) }, 'coding');
+  assert.equal(c('AI 제품 담당', '코드를 읽고 수정하며 문제를 해결할 수 있는 분'), '필수');
+  assert.equal(c('데이터 운영', 'Python, SQL 활용이 가능하신 분'), '필수');
+  assert.equal(c('백엔드 개발자', '성실한 분'), '필수');
+  assert.equal(c('AI Product Engineer', '성실한 분'), '필수');
+  assert.equal(c('AI 빌더', 'AI 도구로 서비스를 만들어 본 분'), '언급 없음');
+  assert.equal(c('AI 빌더', '코딩을 몰라도 Claude Code로 만들어 본 분'), '언급 없음');
+  assert.equal(c('신사업개발자 모집', '개발자와 협업해 본 분'), '언급 없음');
+  assert.equal(c('서비스 기획자', 'SQL 활용 가능자 우대'), '우대');
+  for (const l of ['사업 개발 경력 1년 이상', '신규 상품 개발 경력 보유자', '노코드 툴을 이해하고 활용하시는 분', '코드 작성 없이 AI 도구로 서비스를 만들어 본 분', '코딩 경험이 없는 분도 환영', 'Python 개발자와 협업해 본 분', 'SWIFT 송금 업무 이해', '바코드 라벨 작성 가능자']) assert.equal(c('운영 매니저', l), '언급 없음', l);
+  for (const l of ['C++ 활용 능력 필수', 'C# 활용 능력 필수', 'Swift 사용 경험', '개발 경력 5년 이상', '개발자와 협업하며 SQL을 직접 쓰는 분']) assert.equal(c('운영 매니저', l), '필수', l);
+  for (const t of ['비개발자 AI 빌더', '개발자 채용 담당자', '개발자 교육 영업', '식품 제품 개발자']) assert.equal(c(t, '성실한 분'), '언급 없음', t);
+  for (const t of ['iOS 개발', 'Android Engineer', '머신러닝 엔지니어', 'DevOps 엔지니어', '서비스 개발자 채용']) assert.equal(c(t, '성실한 분'), '필수', t);
+});
